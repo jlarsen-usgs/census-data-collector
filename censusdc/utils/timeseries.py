@@ -13,19 +13,19 @@ class CensusTimeSeries(object):
     Wrapper object to get a census time series for selected
     variables.
 
-    Parameters:
+    Parameters
     ----------
-        shp : str
-            shapefile path
-        apikey : str
-            census api key for data pulls
-        field : str
-            shapefile field to id multiple polygons
-        filter : tuple
-            name of polygons to grab data from tigerweb and
-        radius : float or str
-            radius around points to build a query, or shapefile field with
-            radius information
+    shp : str
+        shapefile path
+    apikey : str
+        census api key for data pulls
+    field : str
+        shapefile field to id multiple polygons
+    filter : tuple
+        name of polygons to grab data from tigerweb and
+    radius : float or str
+        radius around points to build a query, or shapefile field with
+        radius information
 
     """
     def __init__(self, shp, apikey, field=None, filter=(), radius=0):
@@ -153,13 +153,16 @@ class CensusTimeSeries(object):
             optional method to query only specific years from the Census API
         polygons : str ('internal', default uses feature_name to get shape),
             alternatively:
-                * shapefile path, can be supplied to use a shapefile
-                * shapefile.Reader, can be supplied to use a shapefile
+
+            * shapefile path, can be supplied to use a shapefile
+            * shapefile.Reader, can be supplied to use a shapefile
 
             or the user can pass a custom polygons using:
-                * list(shapely Polygon,),
-                * list(shapefile.Shape,), or
-                * list([x,y],[x_n, y_n])
+
+            * list(shapely Polygon,),
+            * list(shapefile.Shape,), or
+            * list([x,y],[x_n, y_n])
+
             shapes or shapefile to intersect the timeseries with.
         hr_dict : dict
             human readable label dict, assists in aligning data. If hr_dict
@@ -462,13 +465,13 @@ class CensusTimeSeries(object):
             results
         kind : str
             scipy.interpolate kind string. Specifies the kind of interpolation
-             as a string (‘linear’, ‘nearest’, ‘zero’, ‘slinear’, ‘quadratic’,
-              ‘cubic’, ‘previous’, ‘next’, where ‘zero’, ‘slinear’, ‘quadratic’
-               and ‘cubic’ refer to a spline interpolation of zeroth, first,
-               second or third order; ‘previous’ and ‘next’ simply return the
-               previous or next value of the point) or as an integer specifying
-                the order of the spline interpolator to use. Default is
-                ‘linear’.
+            as a string (‘linear’, ‘nearest’, ‘zero’, ‘slinear’, ‘quadratic’,
+            ‘cubic’, ‘previous’, ‘next’, where ‘zero’, ‘slinear’, ‘quadratic’
+            and ‘cubic’ refer to a spline interpolation of zeroth, first,
+            second or third order; ‘previous’ and ‘next’ simply return the
+            previous or next value of the point) or as an integer specifying
+            the order of the spline interpolator to use. Default is
+            ‘linear’.
         min_extrapolate: int
             minimum year to extrapolate data past bounds of census df data
         max_extrapolate: int

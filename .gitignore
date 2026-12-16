@@ -1,2 +1,6 @@
 /scratch/api_key.txt
 /scratch/lab_notes_census_data_collector.docx
+# Sphinx documentation
+/.doc/_build/
+/.doc/source/
+/.venv-docs/

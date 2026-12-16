@@ -6,9 +6,7 @@
 Census Data Collector
 =====================
 
-.. image:: _images/flopylogo.png
-
-**Documentation for version 2026.07.02**
+**Documentation for version** |release|
 
 Documentation is generated with Sphinx from the `Census Data Collector repository <https://github.com/jlarsen-usgs/census-data-collector>`_.
 

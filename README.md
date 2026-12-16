@@ -215,3 +215,19 @@ will be many updates and changes to the source code in the near future.
 
 ## Authors
 Joshua Larsen
+Saalem Adera
+
+## Building the documentation
+The HTML documentation is built with Sphinx (furo theme) from the `.doc` folder.
+The API pages are generated from the docstrings at build time, so they are not
+checked in.
+```shell script
+pip install -r .doc/requirements.txt
+cd .doc
+make.bat html        # Windows
+make html            # Linux / macOS
+```
+The output is written to `.doc/_build/html/index.html`. `make clean` removes the
+build output and the generated `.doc/source` folder. The docs version is read from
+`setup.py`. Hosted builds are configured in `.readthedocs.yaml` (Read the Docs)
+and `.github/workflows/docs.yml` (GitHub Pages).

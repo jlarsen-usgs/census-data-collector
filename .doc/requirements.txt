@@ -1,0 +1,6 @@
+sphinx>=7
+furo
+# numpy and pandas are imported for real (module-level arithmetic in
+# censusdc.utils.geometry); the other dependencies are mocked in conf.py.
+numpy
+pandas

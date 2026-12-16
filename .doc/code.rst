@@ -23,6 +23,7 @@ Contents:
 
    ./source/censusdc.datacollector.acs
    ./source/censusdc.datacollector.cbase
+   ./source/censusdc.datacollector.censusapi
    ./source/censusdc.datacollector.data_discovery
    ./source/censusdc.datacollector.dec
    ./source/censusdc.datacollector.tigerweb
@@ -38,7 +39,7 @@ Contents:
 .. toctree::
    :maxdepth: 4
 
-   ./source/censusdc.datacollector.census_defaults
+   ./source/censusdc.defaults.census_defaults
 
 
 Utilities (utils)
@@ -56,3 +57,10 @@ Contents:
    ./source/censusdc.utils.*
 
 
+.. toctree::
+   :hidden:
+
+   ./source/censusdc
+   ./source/censusdc.datacollector
+   ./source/censusdc.defaults
+   ./source/censusdc.utils
