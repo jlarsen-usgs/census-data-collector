@@ -201,7 +201,7 @@ dfsupport = data_discovery.get_supported_products()
 dfsupport.head(10)
 ```
 <p align="center">
-  <img src="https://raw.githubusercontent.com/jlarsen-usgs/census-data-collector/main/data/supported_projects.png" alt="table of census products"/>
+  <img src="https://raw.githubusercontent.com/jlarsen-usgs/census-data-collector/main/data/supported_products.png" alt="table of census products"/>
 </p>
 
 
