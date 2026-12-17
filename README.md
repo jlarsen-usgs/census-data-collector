@@ -21,7 +21,7 @@ _Method 2_: Install directly from Github using"
 pip install https://github.com/jlarsen-usgs/census-data-collector/zipball/master
 ```
 
-## Basic usage
+## Quickstart guide
 The census data collector uses geographic information from shapefiles to query 
 data.
 
@@ -53,7 +53,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 # import censusdc functionality
-from censusdc import TigerWeb, Acs1, Acs5, Sf3
+from censusdc import TigerWeb, Acs5, CensusApi
 
 shp_file = Path('data/Sacramento_neighborhoods.shp')
 gdf = gpd.read_file(shp_file)
@@ -124,97 +124,126 @@ plt.colorbar(ax.collections[0], shrink=0.4);
   <img src="https://raw.githubusercontent.com/jlarsen-usgs/census-data-collector/master/data/Tigerweb_points_population.png" alt="Acs5_pop_2013"/>
 </p>
 
-__*Intersecting and area weight adjustment of geoJSON features*__
 
-The `GeoFeature` class allows the user to intersect census designated place 
-data with arbitrary polygons to create new area weighted features that 
-represent the user's area of interest. Input polygons can be supplied to 
-the `GeoFeature` class as a pyshp `shapefile.Reader` instance, a list
-`shapefile.Shape` instances, a list of `shapely.geometry.Polygon` or
- `shapely.geometry.MultiPolygon` instances, or a list of x,y points that define
- a closed polygon.
- 
- _Note: shapes must be supplied in the WGS84 projection to intersect with the 
- TigerLine data, as this is the projection returned from TigerWeb_ 
- 
- Example:
- ```python
-# building off of the previous example...
+__*Area weighting to create a single census estimate for a user provided AOI*__
 
-from censusdc.utils import GeoFeatures
-import shapefile
+Often when Census Data is collected for a research project census data must be resampled or 
+aggregated to fit into an area of interest or study area boundaries. There are many methods
+to do this, but for this example we use the built in area weighted approach that can be adapted
+for use in more complex problems. Here is a "full-stack" example of this.
 
-
-ishp_name = "multipolygon_test.shp"
-ishp = shapefile.Reader(os.path.join(data, ishp_name))
-gf = GeoFeatures(acs.get_feature(acs.feature_names[0]))
-gf.intersect(ishp)
-
-    fig = plt.figure()
-    ax = fig.gca()
-    population = []
-    patches = []
-    census_patches = []
-    for feature in acs.get_feature(acs.feature_names[0]):
-        census_patches.append(PolygonPatch(feature.geometry))
-
-    for feature in gf.intersected_features:
-        patches.append(PolygonPatch(feature.geometry))
-        population.append(feature.properties["B01003_001E"])
-
-    p = PatchCollection(patches, cmap="viridis", alpha=0.75)
-    cp = PatchCollection(census_patches, cmap='spring')
-    p.set_array(np.array(population))
-    ax.add_collection(cp)
-    ax.add_collection(p)
-    ax.axis('scaled')
-    plt.colorbar(p, shrink=0.7)
-    plt.show()
-```
-<p align="center">
-  <img src="https://raw.githubusercontent.com/jlarsen-usgs/census-data-collector/master/data/Tigerweb_points_intersection.png" alt="Acs5_intersect_2013"/>
-</p>
-
-__*Using the `CensusTimeSeries` class to get a pandas dataframe of timeseries data*__  
-
-Instead of requesting data year by year, the `CensusTimeSeries` class allows 
-the user to pull multiple timeseries of data from the US Census in a few simple
-calls. The default parameters the `CensusTimeSeries` class pulls are defined
-in the `AcsVariables`, `Sf3Variables`, and `Sf3Variables1990` classes. The 
-`CensusTimeSeries` object uses data caching methods to pull all census data
-within a shapefile defined region and allow the user to do multiple time
-series with that data.
-
-_Basic example_
+Example:
 ```python
-import os
-import shapefile
-from censusdc.utils import CensusTimeSeries
+from censusdc import TigerWeb, CensusApi
+from censusdc.defaults import CensusDefaults
+from censusdc.utils import area_weighted_resampling
 
-ws = os.path.abspath(os.path.dirname(__file__))
-shp = os.path.join(ws, "data", "Sacramento_neighborhoods_WGS.shp")
-apikey = os.path.join(ws, "api_key.dat")
+import pandas as pd
+import geopandas as gpd
+import matplotlib.pyplot as plt
+from pathlib import Path
 
-with open(apikey) as api:
+# the user must have a census api key to pull data from the Acs5
+with open("api_key.dat") as api:
     apikey = api.readline().strip()
 
-ts = CensusTimeSeries(shp, apikey, field="name")
+year = 2005
+shp_name = Path('data/Sacramento_neighborhoods.shp')
+gdf = gpd.read_file(shp_name)
 
-shp = shapefile.Reader(shp)
-polygon = shp.shape(0)
-df = ts.get_timeseries("la_riviera", polygons=polygon)
+tigweb = TigerWeb(gdf, field='name')
+tigweb.get_data(year, level='tract')
 
-polygon = shp.shape(1)
-df1 = ts.get_timeseries("tahoe_park", polygons=polygon)
+# grab some variables from the census defaults
+defaults = CensusDefaults("acs-acs5")
+dfd = defaults.dataframe
+dfd = dfd[dfd.name.isin(["population", "median_income"])]
+variables = dfd.cen_code.tolist()
+
+# get ACS5 data using the general use CensusApi class
+capi = CensusApi(tigweb.features, year, "acs-acs5", apikey)
+capi.get_data(retry=20)  # number of retries for connection issues
+cen_feats = capi.features
+
+# rename features using information in the defaults dataframe
+renames = {r["cen_code"]: r["name"] for _, r in dfd.iterrows()}
+cen_feats = cen_feats.rename(columns=renames)
+
+# perform area weighted accumulation on the population feature
+pop_features = cen_feats[["geometry", "GEOID", "population"]]
+dfpop_resamaple = area_weighted_resampling(pop_features, gdf, groupby="name", method="accumulate")
+
+# perform area weighted mean resampling on median income
+med_features = cen_feats[["geometry", "GEOID", "median_income"]]
+dfmn_resample = area_weighted_resampling(med_features, gdf, groupby="name", method="mean")
+
+# join the results and plot
+gdfout = pd.merge(gdf, dfpop_resamaple, on="name")
+gdfout = pd.merge(gdfout, dfmn_resample, on="name")
+ax = gdfout.plot(column="population", cmap="viridis")
+plt.colorbar(ax.collections[0], shrink=0.3)
 ```
+
+
+__*Using Census Data Discovery tools to get information about supported census datasets*__
+
+The `data_discovery` module queries the US Census Bureau API and returns pandas dataframes of Census API
+products that `censusdc` currently supports
+
+The `get_supported_products()` method queries the API and returns information about the vintage, datasets, and API links
+to geographies and variables.
+
+ Example:
+ ```python
+from censusdc import data_discovery
+
+dfsupport = data_discovery.get_supported_products()
+dfsupport.head(10)
+```
+<p align="center">
+  <img src="https://raw.githubusercontent.com/jlarsen-usgs/census-data-collector/main/data/supported_projects.png" alt="table of census products"/>
+</p>
+
+
+The `get_geographies()` method can be used to query which geographies exist and are supported for a given
+census product and vintage (year of survey). 
+
+Example:
+```python
+from censusdc import data_discovery
+
+dfgeo = data_discovery.get_geographies("acs-acs5", 2021)
+dfgeo.head(16)
+```
+<p align="center">
+  <img src="https://raw.githubusercontent.com/jlarsen-usgs/census-data-collector/main/data/supported_geographies.png" alt="table of census geographies"/>
+</p>
+
+
+We can also get a listing of all of the census variables that a given census product has using the
+`get_variables()` method.
+
+Example:
+```python
+from censusdc import data_discovery
+
+acs_vars = data_discovery.get_variables("acs-acs5", 2021)
+acs_vars.head(20)
+```
+<p align="center">
+  <img src="https://raw.githubusercontent.com/jlarsen-usgs/census-data-collector/main/data/census_variables.png" alt="table of census geographies"/>
+</p>
+
+
 ## Example Jupyter Notebooks
 Fully functioning example notebooks can be found [here](https://github.com/jlarsen-usgs/census-data-collector/tree/master/examples)
+
 ## Development
-This project is in active development and is in the pre-alpha stages. There 
-will be many updates and changes to the source code in the near future.
+This project is in active development and is in the alpha stages. Suggestions
+for updates and active collaboration are welcome.
 
 ## Authors
-Joshua Larsen
+Joshua D. Larsen
 Saalem Adera
 
 ## Building the documentation

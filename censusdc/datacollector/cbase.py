@@ -343,6 +343,9 @@ class CensusBase(object):
 
         s = requests.session()
 
+        if isinstance(variables, (list, tuple)):
+            variables = ",".join(variables)
+
         if self.year == 1990:
             payload = {"get": variables,
                        "for": loc,
